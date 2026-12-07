@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,12 +25,18 @@ def ensure_warehouse() -> None:
         return
     with st.status("Building the demo warehouse. This takes about a minute the first time.",
                    expanded=True) as status:
-        st.write("Generating 91 days of synthetic wallet and lending activity")
-        run.step_generate()
-        st.write("Loading raw files into DuckDB")
-        run.step_ingest()
-        st.write("Running dbt models and data tests")
-        run.step_transform()
+        # Each step runs in its own process so no write connection to the
+        # DuckDB file stays open inside the app, which only reads.
+        for message, step in [
+            ("Generating 91 days of synthetic wallet and lending activity", "step_generate"),
+            ("Loading raw files into DuckDB", "step_ingest"),
+            ("Running dbt models and data tests", "step_transform"),
+        ]:
+            st.write(message)
+            subprocess.run(
+                [sys.executable, "-c", f"from pesoguard.pipeline import run; run.{step}()"],
+                cwd=ROOT, check=True,
+            )
         status.update(label="Warehouse ready", state="complete", expanded=False)
     st.cache_data.clear()
 
