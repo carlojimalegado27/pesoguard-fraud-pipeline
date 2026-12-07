@@ -7,7 +7,7 @@ fraud analysts.
 
 All data is synthetic. No real customer, employer or telco data is used anywhere in this repository.
 
-![Overview](docs/screenshots/overview.png)
+![Overview, dark mode](docs/screenshots/overview.png)
 
 ## What it shows
 
@@ -20,7 +20,7 @@ All data is synthetic. No real customer, employer or telco data is used anywhere
 | Graph analysis | Fraud-ring detection as a dbt Python model using networkx |
 | Evaluation | Precision and recall of every rule against planted ground truth |
 | Testing and CI | pytest unit and end-to-end tests, ruff, GitHub Actions |
-| Visualisation | A five-page Streamlit console with case files and a ring graph |
+| Visualisation | A six-page Streamlit console with light and dark themes, case files and a ring graph |
 
 ## Architecture
 
@@ -87,6 +87,11 @@ A test guarantees that no detection model reads the ground-truth labels; only th
 | Case file | Fraud rings |
 | --- | --- |
 | ![Case file](docs/screenshots/case_file.png) | ![Fraud rings](docs/screenshots/rings.png) |
+| **Rule performance** | **Light mode** |
+| ![Rule performance](docs/screenshots/rules.png) | ![Overview in light mode](docs/screenshots/overview_light.png) |
+
+The console has light and dark themes and follows the viewer's system setting; switch any time from
+the ⋮ menu > Settings. Charts, badges and the risk-score ring adapt to both.
 
 - **Overview:** flagged accounts, weekly alerts by fraud type, and the top case of each kind.
 - **Alert queue:** filter by band, rule or name, pick a row, open its case file, export CSV.

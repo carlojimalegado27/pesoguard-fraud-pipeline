@@ -29,5 +29,6 @@ st.logo(str(data.ROOT / "app" / "static" / "logo.svg"), size="large",
         icon_image=str(data.ROOT / "app" / "static" / "logo-icon.svg"))
 with st.sidebar:
     st.caption("Fraud console for a fictional e-wallet and lending app. All data is synthetic.")
+    st.caption("Light or dark: open the ⋮ menu at the top right, then Settings.")
 
 st.navigation(pages).run()

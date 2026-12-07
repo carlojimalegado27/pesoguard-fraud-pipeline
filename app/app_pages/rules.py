@@ -4,6 +4,8 @@ import streamlit as st
 import data
 import theme
 
+t = theme.tokens()
+colors = theme.family_colors()
 perf = data.rule_performance()
 recall = data.detection_recall()
 
@@ -17,31 +19,34 @@ st.markdown(
 
 acc = data.flagged_accuracy()
 overall_recall = recall["detected_accounts"].sum() / recall["planted_accounts"].sum()
-c1, c2, c3 = st.columns(3)
-c1.metric("Flagged accounts that were fraud", f"{acc.fraud / acc.flagged:.0%}",
-          help=f"{int(acc.fraud)} of {int(acc.flagged)} flagged accounts were planted fraud.")
-c2.metric("Planted fraud caught", f"{overall_recall:.0%}")
-c3.metric("Honest accounts flagged", f"{int(acc.honest)}",
-          help="False positives: honest look-alikes such as paluwagan organisers and store owners.")
+theme.kpi_strip([
+    {"label": "Flagged accounts that were fraud", "value": f"{acc.fraud / acc.flagged:.0%}",
+     "note": f"{int(acc.fraud)} of {int(acc.flagged)} flagged"},
+    {"label": "Planted fraud caught", "value": f"{overall_recall:.0%}",
+     "note": f"{int(recall['detected_accounts'].sum())} of {int(recall['planted_accounts'].sum())} planted"},
+    {"label": "Honest accounts flagged", "value": f"{int(acc.honest)}", "note": "look-alikes an analyst clears"},
+    {"label": "Rules", "value": f"{len(perf)}", "note": "each alert explains itself"},
+])
 
 left, right = st.columns(2, gap="large")
-with left:
+with left, st.container(border=True):
     st.subheader("Precision by rule")
     st.caption("Share of each rule's flagged accounts that were planted fraud.")
     p = perf.sort_values("precision")
     fig = go.Figure(go.Bar(
         y=p["rule_code"] + " " + p["rule_name"], x=p["precision"], orientation="h",
-        marker=dict(color=[theme.FAMILY_COLOR[f] for f in p["fraud_family"]]),
+        marker=dict(color=[colors[f] for f in p["fraud_family"]]),
         text=[f"{v:.0%}" for v in p["precision"]], textposition="outside", cliponaxis=False,
         customdata=p[["true_positives", "false_positives"]],
         hovertemplate="%{y}<br>%{customdata[0]} correct, %{customdata[1]} honest accounts flagged<extra></extra>",
     ))
-    fig.update_layout(height=330, showlegend=False, bargap=0.45)
-    fig.update_xaxes(range=[0, 1.2], tickformat=".0%", showgrid=True, gridcolor="#EDF0F2")
-    fig.update_yaxes(gridcolor="rgba(0,0,0,0)")
-    st.plotly_chart(fig, use_container_width=True, config=theme.PLOTLY_CONFIG)
+    theme.style_fig(fig, 320)
+    fig.update_layout(bargap=0.45)
+    fig.update_xaxes(range=[0, 1.2], tickformat=".0%", showgrid=True)
+    fig.update_yaxes(showgrid=False)
+    theme.chart(fig)
 
-with right:
+with right, st.container(border=True):
     st.subheader("Recall by fraud type")
     st.caption("Share of each planted fraud type flagged by at least one rule.")
     r = recall.sort_values("recall")
@@ -51,15 +56,16 @@ with right:
         "BUST_OUT": "Bust-out", "STRUCTURING": "Structuring",
     }
     fig = go.Figure(go.Bar(
-        y=r["fraud_type"].map(nice), x=r["recall"], orientation="h", marker=dict(color=theme.BRAND),
+        y=r["fraud_type"].map(nice), x=r["recall"], orientation="h", marker=dict(color=t["muted"]),
         text=[f"{v:.0%}" for v in r["recall"]], textposition="outside", cliponaxis=False,
         customdata=r[["detected_accounts", "planted_accounts"]],
         hovertemplate="%{y}<br>%{customdata[0]} of %{customdata[1]} caught<extra></extra>",
     ))
-    fig.update_layout(height=330, showlegend=False, bargap=0.45)
-    fig.update_xaxes(range=[0, 1.2], tickformat=".0%", showgrid=True, gridcolor="#EDF0F2")
-    fig.update_yaxes(gridcolor="rgba(0,0,0,0)")
-    st.plotly_chart(fig, use_container_width=True, config=theme.PLOTLY_CONFIG)
+    theme.style_fig(fig, 320)
+    fig.update_layout(bargap=0.45)
+    fig.update_xaxes(range=[0, 1.2], tickformat=".0%", showgrid=True)
+    fig.update_yaxes(showgrid=False)
+    theme.chart(fig)
 
 st.subheader("Rule definitions")
 defs = perf.assign(precision=perf["precision"].map("{:.0%}".format))[

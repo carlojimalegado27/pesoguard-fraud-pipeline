@@ -14,10 +14,10 @@ st.graphviz_chart(
     """
     digraph {
       rankdir=TB; bgcolor="transparent"; nodesep=0.45; ranksep=0.55;
-      node [shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#C9D1D8",
-            fontname="Helvetica", fontsize=15, fontcolor="#15232D", margin="0.2,0.12", width=2.3];
-      edge [color="#8C99A4", arrowsize=0.7];
-      orch  [label="Prefect flow\nschedule and retries", fillcolor="#E8ECEF", color="#E8ECEF"];
+      node [shape=box, style="rounded,filled", fillcolor="#8D9AAE14", color="#8D9AAE66",
+            fontname="Helvetica", fontsize=15, fontcolor="#8D9AAE", margin="0.2,0.12", width=2.3];
+      edge [color="#8D9AAE", arrowsize=0.7];
+      orch  [label="Prefect flow\nschedule and retries", style="rounded,dashed", fillcolor="transparent"];
       gen   [label="Generate\nsynthetic wallet data"];
       raw   [label="Raw Parquet files\n9 extracts"];
       ing   [label="Ingest\ncontract checks, load log"];
@@ -25,7 +25,7 @@ st.graphviz_chart(
       stg   [label="dbt staging\ntyped views, tests"];
       int   [label="dbt intermediate\nsequences, flows, rings"];
       mart  [label="dbt marts\nalerts, risk score"];
-      app   [label="Streamlit console", fillcolor="#3A2E6E", fontcolor="#FFFFFF", color="#3A2E6E"];
+      app   [label="Streamlit console", fillcolor="#C9A04A", fontcolor="#0F1620", color="#C9A04A"];
       { rank=same; gen; raw; ing; duck; }
       { rank=same; stg; int; mart; app; }
       orch -> gen [style=dashed];

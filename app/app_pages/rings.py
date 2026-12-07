@@ -5,6 +5,7 @@ import streamlit as st
 import data
 import theme
 
+t = theme.tokens()
 rings = data.rings_summary()
 
 st.title("Fraud rings")
@@ -35,23 +36,26 @@ summary = rings.set_index("ring_id").loc[ring_id]
 members = data.ring_members(ring_id)
 links = data.ring_links(ring_id)
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Accounts", int(summary.accounts))
-c2.metric("Flagged", int(summary.flagged_accounts))
-c3.metric("Shared phones", int(summary.shared_devices),
-          help="Includes emulators when one was used." if summary.uses_emulator else None)
-c4.metric("Loans defaulted", int(summary.loans_defaulted or 0))
+theme.kpi_strip([
+    {"label": "Accounts", "value": f"{int(summary.accounts)}"},
+    {"label": "Flagged", "value": f"{int(summary.flagged_accounts)}"},
+    {"label": "Shared phones", "value": f"{int(summary.shared_devices)}",
+     "note": "includes an emulator" if summary.uses_emulator else None},
+    {"label": "Loans defaulted", "value": f"{int(summary.loans_defaulted or 0)}"},
+])
 mix = members["top_reason"].fillna("No rule fired").value_counts()
 st.markdown(
-    "Main reasons in this ring: " + ", ".join(f"{reason} ({n})" for reason, n in mix.items()) + ".",
+    '<p class="note-line">Main reasons in this ring: '
+    + ", ".join(f"{reason} ({n})" for reason, n in mix.items()) + ".</p>",
+    unsafe_allow_html=True,
 )
 if summary.uses_emulator:
     st.warning("At least one account in this ring was opened on an Android emulator, not a real phone.",
                icon=":material/warning:")
 
-graph_col, list_col = st.columns([1.25, 1], gap="large")
+graph_col, list_col = st.columns([1.1, 1], gap="large")
 
-with graph_col:
+with graph_col, st.container(border=True):
     g = nx.Graph()
     for link in links.itertuples():
         g.add_edge(link.user_id, f"{link.entity_type}:{link.entity_id}")
@@ -64,7 +68,7 @@ with graph_col:
         edge_x += [pos[a][0], pos[b][0], None]
         edge_y += [pos[a][1], pos[b][1], None]
     fig = go.Figure(go.Scatter(x=edge_x, y=edge_y, mode="lines", hoverinfo="skip",
-                               line=dict(color="#C4CDD4", width=1.2), showlegend=False))
+                               line=dict(color=t["rule"], width=1.3), showlegend=False))
 
     accounts = [n for n in g.nodes if ":" not in n]
     groups = {
@@ -78,8 +82,8 @@ with graph_col:
             continue
         fig.add_scatter(
             x=[pos[n][0] for n in nodes], y=[pos[n][1] for n in nodes], mode="markers", name=label,
-            marker=dict(size=16, color=theme.BAND_COLOR.get(label, theme.UNFLAGGED),
-                        line=dict(color=theme.SURFACE, width=2)),
+            marker=dict(size=16, color=theme.BAND_COLOR.get(label, t["unflagged"]),
+                        line=dict(color=t["surface"], width=2)),
             customdata=[f"{names.get(n, n)} ({n})" for n in nodes],
             hovertemplate="%{customdata}<br>" + label + "<extra></extra>",
         )
@@ -88,14 +92,14 @@ with graph_col:
         if nodes:
             fig.add_scatter(
                 x=[pos[n][0] for n in nodes], y=[pos[n][1] for n in nodes], mode="markers", name=title,
-                marker=dict(size=12, symbol=symbol, color=theme.INK, line=dict(color=theme.SURFACE, width=2)),
+                marker=dict(size=12, symbol=symbol, color=t["node"], line=dict(color=t["surface"], width=2)),
                 customdata=[n.split(":", 1)[1] for n in nodes],
                 hovertemplate=title + " %{customdata}<extra></extra>",
             )
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
-    fig.update_layout(height=470, margin=dict(l=8, r=8, t=36, b=8))
-    st.plotly_chart(fig, use_container_width=True, config=theme.PLOTLY_CONFIG)
+    theme.style_fig(fig, 470, legend=True)
+    theme.chart(fig)
 
 with list_col:
     st.subheader("Members")
