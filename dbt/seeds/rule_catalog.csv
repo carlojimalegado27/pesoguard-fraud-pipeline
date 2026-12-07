@@ -2,7 +2,7 @@ rule_code,rule_name,fraud_family,severity,weight,description
 R01,New-device takeover drain,Account takeover,Critical,55,"Login from a never-seen device, credential change within 60 min, and at least ₱5,000 sent out within 3 hours"
 R02,SIM swap drain,Account takeover,Critical,60,"SIM swap, then an OTP/password/phone reset within 24 hours, then at least ₱5,000 sent out within 24 hours"
 R03,Mule pass-through,Money mule,High,50,"P2P money from 3+ senders totalling ₱10,000+, with 80%+ moved on within 24 hours"
-R04,Shared-device ring,Synthetic identity,Medium,30,"Account belongs to a group of 4+ accounts linked by shared handsets or signup IPs, or used an emulator"
+R04,Shared-device ring,Fraud ring,Medium,30,"Account belongs to a group of 4+ accounts linked by shared handsets or signup IPs, or used an emulator"
 R05,First-payment default with fast cash-out,Synthetic identity,High,45,"First-ever loan never repaid and 80%+ of it cashed out within 6 hours of disbursal"
 R06,Bust-out,Credit fraud,High,45,"2+ loans repaid on time, then a loan 2.5x larger than any before defaulted with no payment"
 R07,Structuring,AML,High,45,"3+ cash-ins between 90% and 100% of the reporting threshold within 7 days"

@@ -8,8 +8,8 @@ with r01_ato as (
         'R01' as rule_code,
         event_ts as alert_ts,
         outbound_3h as amount_at_risk,
-        format('New device login, {} {} min later, ₱{:,.0f} sent out within 3h to {} payee(s)',
-               lower(replace(event_type, '_', ' ')), minutes_login_to_change,
+        format('Login from a new device, {} within {} min of it, then ₱{:,.0f} sent out within 3h to {} payee(s)',
+               replace(lower(replace(event_type, '_', ' ')), 'otp', 'OTP'), greatest(abs(minutes_login_to_change), 1),
                outbound_3h::double, distinct_payees_3h) as evidence
     from {{ ref('int_takeover_sequences') }}
     where outbound_3h >= 5000
@@ -21,8 +21,8 @@ r02_sim as (
         'R02',
         swap_ts,
         outbound_24h,
-        format('SIM swap via {}, {} {} min later, ₱{:,.0f} sent out within 24h',
-               lower(replace(channel, '_', ' ')), lower(replace(reset_type, '_', ' ')),
+        format('SIM swap via {}, {} {} min later, then ₱{:,.0f} sent out within 24h',
+               lower(replace(channel, '_', ' ')), replace(lower(replace(reset_type, '_', ' ')), 'otp', 'OTP'),
                minutes_swap_to_reset, outbound_24h::double)
     from {{ ref('int_sim_swap_sequences') }}
     where outbound_24h >= 5000
@@ -43,17 +43,27 @@ r03_mule as (
 ),
 
 r04_ring as (
+    -- Dated when the account first touched a shared phone or IP (for a
+    -- takeover victim that is the attacker's login), and never before the
+    -- start of the observed period.
     select
         r.user_id,
         'R04',
-        u.signup_ts,
+        greatest(
+            min(e.first_used_ts),
+            (select min(txn_ts) from {{ ref('stg_transactions') }})
+        ),
         cast(0 as decimal(14, 2)),
         format('Member of {} ({} accounts, {} shared device(s){})',
-               r.ring_id, r.ring_size, r.shared_devices,
-               case when r.uses_emulator then ', emulator detected' else '' end)
+               any_value(r.ring_id), any_value(r.ring_size), any_value(r.shared_devices),
+               case when bool_or(r.uses_emulator) then ', emulator detected' else '' end)
     from {{ ref('int_account_rings') }} r
-    join {{ ref('stg_users') }} u using (user_id)
+    join {{ ref('int_shared_entities') }} e
+      on e.user_id = r.user_id
+     and e.accounts_sharing >= 2
+     and not (e.entity_type = 'SIGNUP_IP' and e.accounts_sharing > {{ var('shared_ip_max_accounts') }})
     where r.ring_size >= 4 or r.uses_emulator
+    group by r.user_id
 ),
 
 r05_fpd as (
