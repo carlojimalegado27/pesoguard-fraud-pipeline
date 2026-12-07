@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="32" viewBox="0 0 168 32">
+  <path d="M14 3 L25 7 V15 C25 22 20.5 26.5 14 29 C7.5 26.5 3 22 3 15 V7 Z" fill="#C9A04A"/>
+  <path d="M10 10 H16.2 C18.6 10 20 11.5 20 13.6 C20 15.7 18.6 17.2 16.2 17.2 H12.6 V22 H10 Z M12.6 12.3 V14.9 H16 C16.9 14.9 17.4 14.4 17.4 13.6 C17.4 12.8 16.9 12.3 16 12.3 Z M8.5 15.6 H19 V16.9 H8.5 Z" fill="#0F1620"/>
+  <text x="33" y="22" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#B08425" letter-spacing="-0.3">PesoGuard</text>
+</svg>
