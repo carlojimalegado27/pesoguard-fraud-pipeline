@@ -90,7 +90,7 @@ A test guarantees that no detection model reads the ground-truth labels; only th
 | **Rule performance** | **Light mode** |
 | ![Rule performance](docs/screenshots/rules.png) | ![Overview in light mode](docs/screenshots/overview_light.png) |
 
-The console has light and dark themes and follows the viewer's system setting; switch any time from
+The console has light and dark themes, works on phones, and follows the viewer's system setting; switch any time from
 the ⋮ menu > Settings. Charts, badges and the risk-score ring adapt to both.
 
 - **Overview:** flagged accounts, weekly alerts by fraud type, and the top case of each kind.

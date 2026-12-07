@@ -10,31 +10,23 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.graphviz_chart(
-    """
-    digraph {
-      rankdir=TB; bgcolor="transparent"; nodesep=0.45; ranksep=0.55;
-      node [shape=box, style="rounded,filled", fillcolor="#8D9AAE14", color="#8D9AAE66",
-            fontname="Helvetica", fontsize=15, fontcolor="#8D9AAE", margin="0.2,0.12", width=2.3];
-      edge [color="#8D9AAE", arrowsize=0.7];
-      orch  [label="Prefect flow\nschedule and retries", style="rounded,dashed", fillcolor="transparent"];
-      gen   [label="Generate\nsynthetic wallet data"];
-      raw   [label="Raw Parquet files\n9 extracts"];
-      ing   [label="Ingest\ncontract checks, load log"];
-      duck  [label="DuckDB\nraw schema"];
-      stg   [label="dbt staging\ntyped views, tests"];
-      int   [label="dbt intermediate\nsequences, flows, rings"];
-      mart  [label="dbt marts\nalerts, risk score"];
-      app   [label="Streamlit console", fillcolor="#C9A04A", fontcolor="#0F1620", color="#C9A04A"];
-      { rank=same; gen; raw; ing; duck; }
-      { rank=same; stg; int; mart; app; }
-      orch -> gen [style=dashed];
-      gen -> raw -> ing -> duck;
-      duck -> stg;
-      app -> mart -> int -> stg [dir=back];
-    }
-    """,
-    use_container_width=True,
+
+
+def nd(title: str, sub: str, cls: str = "") -> str:
+    return f'<div class="nd {cls}"><div class="tt">{title}</div><div class="ss">{sub}</div></div>'
+
+
+st.markdown(
+    '<div class="flow">'
+    '<div class="orch"><b>Prefect flow</b><span>runs every step below on a schedule, with retries</span></div>'
+    '<div class="row">'
+    + nd("Generate", "synthetic wallet data") + nd("Raw Parquet", "9 extracts")
+    + nd("Ingest", "contract checks, load log") + nd("DuckDB", "raw schema")
+    + '</div><div class="turn">↓ then dbt takes over</div><div class="row">'
+    + nd("dbt staging", "typed views and tests") + nd("dbt intermediate", "sequences, flows, rings")
+    + nd("dbt marts", "alerts and risk score") + nd("Streamlit console", "this app", "end")
+    + "</div></div>",
+    unsafe_allow_html=True,
 )
 
 st.subheader("The layers")
@@ -55,11 +47,13 @@ st.markdown(
 
 st.subheader("Latest load")
 stats = data.pipeline_stats()
+st.caption(f"Loaded {stats['loaded_at'].max():%-d %b %Y, %-I:%M %p}. One row per table.")
 st.dataframe(
-    stats, hide_index=True, use_container_width=True,
+    stats[["table_name", "row_count"]], hide_index=True, use_container_width=True,
     column_config={
-        "table_name": "Table", "row_count": st.column_config.NumberColumn("Rows", format="%,d"),
-        "loaded_at": st.column_config.DatetimeColumn("Loaded", format="D MMM YYYY, h:mm a"),
+        "table_name": st.column_config.TextColumn("Table", width="medium"),
+        "row_count": st.column_config.NumberColumn("Rows", format="%,d", width="small", alignment="right"),
     },
 )
-st.caption("Source code: github.com/carlojimalegado27/pesoguard-fraud-pipeline")
+st.markdown('<a class="linkout" href="https://github.com/carlojimalegado27/pesoguard-fraud-pipeline" '
+            'target="_blank">View the source code on GitHub ›</a>', unsafe_allow_html=True)

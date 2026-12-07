@@ -41,15 +41,16 @@ theme.kpi_strip([
     {"label": "Money in flagged activity", "value": theme.compact_peso(at_risk), "note": "trend: amount per week",
      "spark": weekly_amount.tolist(), "color": t["accent"]},
     {"label": "Planted fraud caught", "value": f"{caught:.0%}",
-     "note": f"{int(recall['detected_accounts'].sum())} of {int(recall['planted_accounts'].sum())} accounts"},
+     "note": f"{int(recall['detected_accounts'].sum())} of {int(recall['planted_accounts'].sum())} accounts",
+     "meter": float(caught)},
 ])
 
-left, right = st.columns([1.75, 1], gap="large")
+left, right = st.columns([1.75, 1], gap="medium")
 
-with left, st.container(border=True):
-    head, toggle = st.columns([3, 1], vertical_alignment="center")
+with left, st.container(border=True, height=640, key="pair_a"):
+    head, toggle = st.columns([4, 1], vertical_alignment="center")
     head.subheader("Alerts per week, by fraud type")
-    show_table = toggle.toggle("Table", key="weekly_table", help="Show the same numbers as a table.")
+    show_table = toggle.toggle("Table", key="weekly_table")
     weekly = alerts.assign(week=pd.to_datetime(alerts["alert_date"]).dt.to_period("W-SUN").dt.start_time)
     pivot = (weekly.groupby(["week", "fraud_family"]).size().unstack(fill_value=0)
              .reindex(columns=theme.FAMILY_ORDER, fill_value=0))
@@ -65,37 +66,34 @@ with left, st.container(border=True):
                 marker=dict(color=colors[family], line=dict(width=0)),
                 hovertemplate="%{y} " + family.lower() + "<extra>Week of %{x|%-d %b}</extra>",
             )
-        theme.style_fig(fig, 330, legend=True)
+        theme.style_fig(fig, 505, legend=True)
         fig.update_layout(barmode="stack", hovermode="x unified", bargap=0.38)
         fig.update_xaxes(tickformat="%-d %b")
         fig.update_yaxes(title_text="Alerts")
         theme.chart(fig)
     st.caption("Complete weeks, Monday to Sunday. One account can raise several alerts.")
 
-with right, st.container(border=True):
+with right, st.container(border=True, height=640, key="pair_b"):
     st.subheader("Start here")
-    st.caption("The highest-risk account for each kind of alert.")
+    st.caption("The highest-risk account for each kind of alert. Select one to open its case file.")
     picks = risk.drop_duplicates("top_reason").head(6)
-    for row in picks.itertuples():
-        a, b = st.columns([3.4, 1], vertical_alignment="center")
-        a.markdown(
-            f'<div class="pick-name">{row.full_name} {theme.band_html(row.risk_band)}</div>'
-            f'<div class="note-line">{row.top_reason}, score {row.risk_score:.0f}</div>',
-            unsafe_allow_html=True,
-        )
-        if b.button("Open", key=f"open_{row.user_id}", use_container_width=True):
-            st.session_state["case_user_id"] = row.user_id
-            st.switch_page("app_pages/case_file.py")
-    st.page_link("app_pages/queue.py", label="Full alert queue", icon=":material/arrow_forward:")
+    rows = "".join(theme.row_link(r.user_id, r.full_name, r.risk_band, r.top_reason, r.risk_score,
+                                  theme.compact_peso(r.amount_at_risk) if r.amount_at_risk else "")
+                   for r in picks.itertuples())
+    st.markdown(f'<div class="rowlist">{rows}</div>', unsafe_allow_html=True)
+    st.markdown('<a class="linkout" href="queue" target="_self">Open the full alert queue ›</a>',
+                unsafe_allow_html=True)
 
 with st.container(border=True):
     st.subheader("Which rules fire most")
     by_rule = (alerts.groupby(["rule_code", "rule_name", "fraud_family"])
                .agg(accounts=("user_id", "nunique"), amount=("amount_at_risk", "sum"))
                .reset_index().sort_values("accounts"))
+    top_n = by_rule["accounts"].max()
     fig = go.Figure(go.Bar(
         y=by_rule["rule_code"] + "  " + by_rule["rule_name"], x=by_rule["accounts"], orientation="h",
-        marker=dict(color=[colors[f] for f in by_rule["fraud_family"]]),
+        marker=dict(color=[t["accent"] if v == top_n else t["muted"] for v in by_rule["accounts"]],
+                    opacity=[1.0 if v == top_n else 0.55 for v in by_rule["accounts"]]),
         text=by_rule["accounts"], textposition="outside", cliponaxis=False,
         customdata=by_rule[["fraud_family", "amount"]],
         hovertemplate="%{y}<br>%{x} accounts, %{customdata[0]}<br>₱%{customdata[1]:,.0f} flagged<extra></extra>",
@@ -104,4 +102,9 @@ with st.container(border=True):
     fig.update_layout(bargap=0.42)
     fig.update_xaxes(title_text="Accounts flagged", showgrid=True)
     fig.update_yaxes(showgrid=False)
-    theme.chart(fig)
+    with st.container(key="desktop_chart"):
+        theme.chart(fig)
+    ordered = by_rule.sort_values("accounts", ascending=False)
+    st.markdown(theme.hbar_list(
+        [(f"{r.rule_code} {r.rule_name}", r.accounts, t["accent"] if r.accounts == top_n else t["muted"])
+         for r in ordered.itertuples()], float(top_n)), unsafe_allow_html=True)

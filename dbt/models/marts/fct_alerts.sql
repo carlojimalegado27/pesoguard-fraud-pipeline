@@ -8,9 +8,10 @@ with r01_ato as (
         'R01' as rule_code,
         event_ts as alert_ts,
         outbound_3h as amount_at_risk,
-        format('Login from a new device, {} within {} min of it, then ₱{:,.0f} sent out within 3h to {} payee(s)',
+        format('Login from a new device, {} within {} min of it, then ₱{:,.0f} sent out within 3h to {}',
                replace(lower(replace(event_type, '_', ' ')), 'otp', 'OTP'), greatest(abs(minutes_login_to_change), 1),
-               outbound_3h::double, distinct_payees_3h) as evidence
+               outbound_3h::double,
+               distinct_payees_3h || case when distinct_payees_3h = 1 then ' payee' else ' payees' end) as evidence
     from {{ ref('int_takeover_sequences') }}
     where outbound_3h >= 5000
 ),
@@ -54,8 +55,9 @@ r04_ring as (
             (select min(txn_ts) from {{ ref('stg_transactions') }})
         ),
         cast(0 as decimal(14, 2)),
-        format('Member of {} ({} accounts, {} shared device(s){})',
-               any_value(r.ring_id), any_value(r.ring_size), any_value(r.shared_devices),
+        format('Member of {} ({} accounts, {}{})',
+               any_value(r.ring_id), any_value(r.ring_size),
+               any_value(r.shared_devices) || case when any_value(r.shared_devices) = 1 then ' shared phone' else ' shared phones' end,
                case when bool_or(r.uses_emulator) then ', emulator detected' else '' end)
     from {{ ref('int_account_rings') }} r
     join {{ ref('int_shared_entities') }} e
@@ -86,7 +88,7 @@ r06_bust as (
         'R06',
         disbursed_ts,
         principal,
-        format('{} loans repaid, then ₱{:,.0f} loan ({:.1f}x previous max) defaulted with no payment',
+        format('{} loans repaid, then a ₱{:,.0f} loan ({:.1f}x the previous largest) defaulted with no payment',
                prior_paid_loans, principal::double, principal_multiple::double)
     from {{ ref('int_loan_outcomes') }}
     where status = 'DEFAULTED'

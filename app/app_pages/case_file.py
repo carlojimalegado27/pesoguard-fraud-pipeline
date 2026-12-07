@@ -15,12 +15,20 @@ risk = data.accounts_at_risk()
 options = risk["user_id"].tolist()
 labels = dict(zip(risk["user_id"], risk["full_name"] + "  (" + risk["user_id"] + ")", strict=True))
 
+# A link like case_file?account=U001234 opens that account directly.
+linked = st.query_params.get("account")
+if linked in options:
+    st.session_state["case_user_id"] = linked
 default = st.session_state.get("case_user_id", options[0])
 index = options.index(default) if default in options else 0
+
+st.title("Case file")
 pick_col, _ = st.columns([1, 2])
-user_id = pick_col.selectbox("Account", options, index=index, format_func=labels.get,
-                             help="Only flagged accounts are listed. Type a name or ID to search.")
+user_id = pick_col.selectbox("Flagged account", options, index=index, format_func=labels.get,
+                             placeholder="Type a name or account ID")
 st.session_state["case_user_id"] = user_id
+if st.query_params.get("account") != user_id:
+    st.query_params["account"] = user_id
 
 acct = data.account(user_id)
 row = risk.set_index("user_id").loc[user_id]
@@ -31,8 +39,8 @@ timeline = data.account_timeline(user_id)
 st.markdown(
     f'<div class="case-head">{theme.score_ring(row["risk_score"], row["risk_band"])}'
     f'<div><h1>{html.escape(acct["full_name"])}</h1>'
-    f'<div class="meta">{theme.band_html(row["risk_band"])}&nbsp; risk score {row["risk_score"]:.0f} of 100. '
-    f'{user_id}, {acct["kyc_level"].lower()} KYC, {acct["city"]}, opened {acct["signup_ts"]:%-d %b %Y}.</div>'
+    f'<div class="meta">{theme.band_html(row["risk_band"])}<span>Risk score {row["risk_score"]:.0f} of 100. '
+    f'{user_id}, {acct["kyc_level"].lower()} KYC, {acct["city"]}, opened {acct["signup_ts"]:%-d %b %Y}.</span></div>'
     f"</div></div>",
     unsafe_allow_html=True,
 )
@@ -93,7 +101,7 @@ if view.empty:
     st.info("No activity was recorded in this range. Choose All activity to see the full history.")
     st.stop()
 
-seq_col, chart_col = st.columns([1.25, 1.5], gap="large") if span == "Key moment" else (None, st.container())
+seq_col, chart_col = st.columns([5, 6], gap="large") if span == "Key moment" else (None, st.container())
 
 notable = view[view["notable"].fillna(False).astype(bool)]
 if seq_col is not None:
@@ -151,20 +159,22 @@ with chart_col:
                            text=", ".join(a.rule_code for a in group), font=dict(size=12, color=t["ink"]))
     theme.style_fig(fig, 140 + 50 * len(lanes))
     fig.update_layout(margin=dict(l=4, r=12, t=44, b=4), hovermode="closest")
-    fig.update_yaxes(tickvals=list(lane_y.values()), ticktext=list(lane_y.keys()),
+    short = {"Account change": "Account"}
+    fig.update_yaxes(tickvals=list(lane_y.values()), ticktext=[short.get(k, k) for k in lane_y],
                      range=[-0.6, len(lanes) - 0.1], showgrid=True)
+    fig.update_xaxes(nticks=6)
     if span == "Key moment":
-        fig.update_xaxes(range=[t0, t1], tickformat="%-I:%M %p")
+        fig.update_xaxes(range=[t0, t1], tickformat="%-I %p")
     theme.chart(fig)
     st.caption("Dotted lines mark when rules fired. Outlined markers are notable: new devices, credential "
-               "changes and amounts of ₱5,000 or more. Bigger circles move more money.")
+               "changes and amounts of ₱5,000 or more. Bigger circles mean more money.")
 
 with st.expander(f"Event log, {len(view):,} events"):
     st.dataframe(
         view[["ts", "lane", "detail", "amount", "device_id", "ip_address"]],
         hide_index=True, use_container_width=True,
         column_config={
-            "ts": st.column_config.DatetimeColumn("When", format="D MMM YYYY, h:mm a"),
+            "ts": st.column_config.DatetimeColumn("When", format="D MMM YYYY, h:mm A"),
             "lane": "Type", "detail": "What happened",
             "amount": st.column_config.NumberColumn("Amount", format="₱%,.0f"),
             "device_id": "Device", "ip_address": "IP address",
