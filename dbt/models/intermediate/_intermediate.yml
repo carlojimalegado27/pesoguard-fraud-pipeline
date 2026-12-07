@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: int_logins_enriched
+    description: Successful logins flagged when the device is new to the account.
+  - name: int_takeover_sequences
+    description: New-device login -> credential change -> outbound money (3h window).
+  - name: int_sim_swap_sequences
+    description: SIM swap -> reset within 24h -> outbound money within 24h.
+  - name: int_account_flows
+    description: Per-account P2P inflow and the share moved on within 24 hours.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: pass_through_ratio
+        data_tests:
+          - value_in_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+  - name: int_shared_entities
+    description: Account-to-device and account-to-signup-IP links.
+  - name: int_account_rings
+    description: Connected components of accounts linked by shared devices or signup IPs.
+    config:
+      shared_ip_max_accounts: "{{ var('shared_ip_max_accounts') }}"
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+  - name: int_loan_outcomes
+    description: Loan status at snapshot plus borrower history features.
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PAID", "DEFAULTED", "ACTIVE"]
+  - name: int_structuring_windows
+    description: Rolling 7-day counts of cash-ins just under the reporting threshold.

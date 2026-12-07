@@ -1,0 +1,16 @@
+[project]
+name = "pesoguard"
+version = "1.0.0"
+description = "End-to-end fraud detection pipeline on synthetic e-wallet and lending data"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: runs the full pipeline end to end"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

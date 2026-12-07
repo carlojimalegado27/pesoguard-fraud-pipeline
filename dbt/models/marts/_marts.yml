@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: fct_alerts
+    description: One row per fired detection rule per account, with plain-language evidence.
+    columns:
+      - name: alert_id
+        data_tests: [unique, not_null]
+      - name: rule_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('rule_catalog')
+                field: rule_code
+      - name: severity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Critical", "High", "Medium"]
+  - name: fct_account_risk
+    description: Account-level risk score (0-100), band and top reason.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: risk_score
+        data_tests:
+          - not_null
+          - value_in_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+  - name: dim_accounts
+    description: Account profile and activity totals as of the snapshot.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+  - name: fct_daily_kpis
+    description: Daily transactions, outflow, signups and alerts.
+    columns:
+      - name: activity_date
+        data_tests: [unique, not_null]
+  - name: eval_rule_performance
+    description: EVALUATION ONLY. Precision of each rule against planted labels.
+  - name: eval_detection_recall
+    description: EVALUATION ONLY. Recall per planted fraud type.
+
+seeds:
+  - name: rule_catalog
+    description: Detection rule definitions, severities and score weights.
+    columns:
+      - name: rule_code
+        data_tests: [unique, not_null]

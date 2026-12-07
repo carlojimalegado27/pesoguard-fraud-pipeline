@@ -1,0 +1,92 @@
+version: 2
+
+models:
+  - name: stg_users
+    description: One row per wallet account.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+      - name: kyc_level
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["BASIC", "FULL"]
+      - name: signup_device_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_devices')
+                field: device_id
+
+  - name: stg_devices
+    columns:
+      - name: device_id
+        data_tests: [unique, not_null]
+
+  - name: stg_logins
+    columns:
+      - name: login_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+
+  - name: stg_account_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PASSWORD_RESET", "PHONE_CHANGE", "EMAIL_CHANGE", "OTP_RESET"]
+
+  - name: stg_sim_events
+    columns:
+      - name: sim_event_id
+        data_tests: [unique, not_null]
+
+  - name: stg_transactions
+    description: Wallet ledger. A P2P transfer appears twice (send + receive) sharing a transfer_id.
+    columns:
+      - name: txn_id
+        data_tests: [unique, not_null]
+      - name: amount
+        data_tests: [not_null]
+      - name: direction
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["IN", "OUT"]
+      - name: txn_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["CASH_IN", "CASH_OUT", "P2P_SEND", "P2P_RECEIVE", "MERCHANT_PAY",
+                         "BILLS_PAY", "LOAN_DISBURSEMENT", "LOAN_REPAYMENT"]
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_users')
+                field: user_id
+
+  - name: stg_loans
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+
+  - name: stg_repayments
+    columns:
+      - name: repayment_id
+        data_tests: [unique, not_null]
+      - name: loan_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loans')
+                field: loan_id
