@@ -43,14 +43,14 @@ r03_mule as (
 ),
 
 r04_ring as (
-    -- Dated when the account first touched a shared phone or IP (for a
+    -- Dated when the account made its most recent shared link (for a
     -- takeover victim that is the attacker's login), and never before the
     -- start of the observed period.
     select
         r.user_id,
         'R04',
         greatest(
-            min(e.first_used_ts),
+            max(e.first_used_ts),
             (select min(txn_ts) from {{ ref('stg_transactions') }})
         ),
         cast(0 as decimal(14, 2)),

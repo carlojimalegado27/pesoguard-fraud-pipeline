@@ -10,7 +10,7 @@ st.title("Alert queue")
 st.markdown('<p class="sub">Accounts ranked by risk score. Pick a row to open its case file.</p>',
             unsafe_allow_html=True)
 
-f1, f2, f3 = st.columns([1.2, 2, 1.4])
+f1, f2, f3 = st.columns([1.7, 2, 1.3])
 bands = f1.multiselect("Risk band", theme.BAND_ORDER, default=theme.BAND_ORDER)
 rule_labels = {r.rule_code: f"{r.rule_code} {r.rule_name}" for r in catalog.itertuples()}
 rules = f2.multiselect("Rule fired", list(rule_labels), format_func=rule_labels.get,

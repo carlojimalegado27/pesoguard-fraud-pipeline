@@ -3,7 +3,7 @@
 PY ?= python
 
 install:
-	$(PY) -m pip install -r requirements.txt
+	$(PY) -m pip install -r requirements-dev.txt
 
 generate:
 	$(PY) -m pesoguard.synth.generate --out data/raw
